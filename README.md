@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fish Dock – Admin Operations Dashboard
 
-## Getting Started
+SaaS-style administrative console for **Fish Dock**, managing daily seafood landing pricing, digital scale confirmations, WhatsApp conversations, orders, inventory, and analytics.
 
-First, run the development server:
+## Architecture & Features
+- **Framework**: Next.js 16+ App Router, React 19, TypeScript, Tailwind CSS
+- **Visualization**: Recharts interactive revenue & volume analytics
+- **Authentication**: JWT auth with role authorization (`admin` / `admin123`)
+- **Key Modules**:
+  - **Overview**: Real-time KPI cards, weekly sales area chart, recent orders table, top catches.
+  - **Order Operations**: Detailed view of requested catches, live scale weighing adjustment module, final price confirmation, WhatsApp contact button, status lifecycle transitions, CSV export.
+  - **Product Management**: Complete CRUD, image URLs, origin & freshness specifications, instant status toggles.
+  - **Dynamic Pricing**: Real-time rate card updates, required reason audit logging, Price History table.
+  - **Inventory Tracking**: Stock balance, low-stock alerts, restock & spoilage transaction logging.
+  - **Categories**: Category names, Bengali titles, icon keys, sort order.
+  - **Customer Directory**: Phone-indexed customer spend and order history with direct WhatsApp chat links.
+  - **System Settings**: WhatsApp Business Hotline, delivery tariffs, and price disclaimer notices.
+
+## Running Locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Install dependencies
+npm install
+
+# Start development server on Port 3001
+npm run dev -- -p 3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dashboard will be live at `http://localhost:3001`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production Build & Docker
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# Build standalone bundle
+npm run build
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Start production server
+npm start
+```
