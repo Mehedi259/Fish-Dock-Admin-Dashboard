@@ -25,7 +25,7 @@ async function authFetch<T>(endpoint: string, options: RequestInit = {}): Promis
 
   const url = `${API_BASE_URL}${endpoint}`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4000);
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
 
   try {
     const res = await fetch(url, {
@@ -64,7 +64,7 @@ async function authFetch<T>(endpoint: string, options: RequestInit = {}): Promis
 export async function loginUser(credentials: { username: string; password: string }): Promise<AuthResponse> {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4000);
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
     const res = await fetch(`${API_BASE_URL}/auth/token/`, {
       method: 'POST',
       signal: controller.signal,

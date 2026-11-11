@@ -170,14 +170,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </button>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Backend Connected (Port 8001)</span>
+              <span>Backend API Connected</span>
             </div>
           </div>
 
           {/* Quick Header Actions */}
           <div className="flex items-center gap-3">
             <a
-              href="http://localhost:3000"
+              href={process.env.NEXT_PUBLIC_WEBSITE_URL || "https://fish-dock-website.vercel.app"}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors"
