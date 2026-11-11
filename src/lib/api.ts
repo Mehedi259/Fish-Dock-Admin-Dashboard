@@ -26,7 +26,7 @@ async function authFetch<T>(endpoint: string, options: RequestInit = {}): Promis
 
   const url = `${API_BASE_URL}${endpoint}`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
 
   try {
     const res = await fetch(url, {
@@ -65,7 +65,7 @@ async function authFetch<T>(endpoint: string, options: RequestInit = {}): Promis
 export async function loginUser(credentials: { username: string; password: string }): Promise<AuthResponse> {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
     const res = await fetch(`${API_BASE_URL}/auth/token/`, {
       method: 'POST',
       signal: controller.signal,
@@ -556,7 +556,7 @@ export async function getAdminSettings(): Promise<SystemSetting[]> {
     return res.data;
   } catch (err) {
     return [
-      { id: 's-1', key: 'WHATSAPP_BUSINESS_NUMBER', value: '+8801712345678', is_public: true },
+      { id: 's-1', key: 'WHATSAPP_BUSINESS_NUMBER', value: '+31 6 87620061', is_public: true },
       { id: 's-2', key: 'STORE_NAME', value: 'Fish Dock', is_public: true },
     ];
   }

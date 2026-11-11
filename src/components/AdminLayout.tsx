@@ -43,11 +43,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     }
   }, [token, pathname, router]);
 
-  if (!mounted) return null;
-
   if (pathname === '/login') {
     return <>{children}</>;
   }
+
+  if (!mounted) return null;
 
   const navLinks = [
     { label: 'Overview', href: '/', icon: LayoutDashboard },
