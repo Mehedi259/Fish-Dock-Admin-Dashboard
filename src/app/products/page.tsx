@@ -7,8 +7,10 @@ import {
   getCategories,
   createProduct,
   updateProduct,
-  toggleProductStatus
+  toggleProductStatus,
+  uploadCompressedImage
 } from '@/lib/api';
+import { formatFileSize } from '@/lib/imageCompression';
 import { Product, Category } from '@/types';
 import {
   Plus,
@@ -21,7 +23,10 @@ import {
   Sparkles,
   Star,
   Eye,
-  AlertCircle
+  AlertCircle,
+  Upload,
+  Loader2,
+  Trash2
 } from 'lucide-react';
 
 export default function ProductsPage() {
@@ -32,6 +37,9 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadSummary, setUploadSummary] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -81,6 +89,8 @@ export default function ProductsPage() {
 
   const handleOpenCreate = () => {
     setEditingProduct(null);
+    setUploadSummary(null);
+    setUploadError(null);
     setFormData({
       name: '',
       bangla_name: '',
@@ -111,6 +121,11 @@ export default function ProductsPage() {
 
   const handleOpenEdit = (p: Product) => {
     setEditingProduct(p);
+    setUploadSummary(null);
+    setUploadError(null);
+    const existingUrls = p.images?.length
+      ? p.images.map((img) => img.image_url).join('\n')
+      : p.primary_image_url || '';
     setFormData({
       name: p.name,
       bangla_name: p.bangla_name || '',
@@ -134,9 +149,51 @@ export default function ProductsPage() {
       is_popular: p.is_popular,
       is_seasonal: p.is_seasonal,
       is_fresh_arrival: p.is_fresh_arrival,
-      image_urls: p.primary_image_url || '',
+      image_urls: existingUrls,
     });
     setModalOpen(true);
+  };
+
+  const parsedImageList = formData.image_urls
+    .split('\n')
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+  const handleImageFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingImages(true);
+    setUploadError(null);
+    setUploadSummary(null);
+
+    let totalOriginal = 0;
+    let totalCompressed = 0;
+    const uploadedUrls: string[] = [];
+
+    try {
+      for (const file of Array.from(files)) {
+        const res = await uploadCompressedImage(file);
+        uploadedUrls.push(res.url);
+        totalOriginal += res.original_size_bytes;
+        totalCompressed += res.compressed_size_bytes;
+      }
+
+      const merged = [...parsedImageList, ...uploadedUrls].join('\n');
+      setFormData((prev) => ({ ...prev, image_urls: merged }));
+
+      const pct = totalOriginal > 0 ? Math.max(0, Math.round((1 - totalCompressed / totalOriginal) * 100)) : 0;
+      setUploadSummary(
+        `Optimized ${uploadedUrls.length} image(s): ${formatFileSize(totalOriginal)} → ${formatFileSize(totalCompressed)} (${pct}% smaller, WebP)`
+      );
+    } catch (err: any) {
+      setUploadError(err.message || 'Image upload failed');
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleRemoveImageUrl = (indexToRemove: number) => {
+    const next = parsedImageList.filter((_, idx) => idx !== indexToRemove).join('\n');
+    setFormData((prev) => ({ ...prev, image_urls: next }));
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -460,15 +517,89 @@ export default function ProductsPage() {
                 />
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Image URL(s) (One per line)</label>
-                <textarea
-                  rows={2}
-                  value={formData.image_urls}
-                  onChange={(e) => setFormData({ ...formData, image_urls: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 font-mono"
-                />
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-700">
+                    Fish Photos (Auto-Compressed to WebP)
+                  </label>
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    Max 1200px • ~90% smaller
+                  </span>
+                </div>
+
+                <label className="flex flex-col items-center justify-center gap-1.5 w-full rounded-xl border-2 border-dashed border-sky-200 bg-sky-50/50 hover:bg-sky-50 hover:border-[#0f4c81] p-4 cursor-pointer transition-colors">
+                  {uploadingImages ? (
+                    <>
+                      <Loader2 className="w-5 h-5 text-[#0f4c81] animate-spin" />
+                      <span className="font-bold text-[#0f4c81]">Compressing &amp; Uploading WebP...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5 text-[#0f4c81]" />
+                      <span className="font-bold text-slate-700">Click to upload fish photos from phone or PC</span>
+                      <span className="text-[11px] text-slate-500">JPG, PNG, HEIC/WebP — multiple files allowed</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={uploadingImages}
+                    onChange={(e) => {
+                      handleImageFilesSelected(e.target.files);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                {uploadSummary && (
+                  <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+                    ✓ {uploadSummary}
+                  </p>
+                )}
+
+                {uploadError && (
+                  <p className="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
+                    {uploadError}
+                  </p>
+                )}
+
+                {parsedImageList.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                    {parsedImageList.map((url, idx) => (
+                      <div key={`${url}-${idx}`} className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square">
+                        <img src={url} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                        {idx === 0 && (
+                          <span className="absolute bottom-1 left-1 bg-[#0f4c81] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                            Primary
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImageUrl(idx)}
+                          className="absolute top-1 right-1 bg-rose-600 hover:bg-rose-700 text-white p-1 rounded-full opacity-90 shadow-xs"
+                          title="Remove image"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-500 block mb-1">
+                    Or paste Image URL(s) directly (one per line)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.image_urls}
+                    onChange={(e) => setFormData({ ...formData, image_urls: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 font-mono text-[11px]"
+                  />
+                </div>
               </div>
 
               {/* Toggles */}

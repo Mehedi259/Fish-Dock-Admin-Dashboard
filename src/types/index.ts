@@ -103,6 +103,13 @@ export interface Product {
   is_seasonal: boolean;
   is_fresh_arrival: boolean;
   primary_image_url?: string;
+  images?: Array<{
+    id: string;
+    image_url: string;
+    alt_text?: string;
+    is_primary: boolean;
+    display_order: number;
+  }>;
   in_stock?: boolean;
   available_stock?: number;
 }

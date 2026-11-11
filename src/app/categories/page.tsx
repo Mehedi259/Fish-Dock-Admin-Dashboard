@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getCategories, createCategory, updateCategory } from '@/lib/api';
+import { getCategories, createCategory, updateCategory, uploadCompressedImage } from '@/lib/api';
+import { formatFileSize } from '@/lib/imageCompression';
 import { Category } from '@/types';
 import {
   FolderTree,
@@ -10,7 +11,9 @@ import {
   Check,
   X,
   Layers,
-  Sparkles
+  Sparkles,
+  Upload,
+  Loader2
 } from 'lucide-react';
 
 export default function CategoriesPage() {
@@ -18,6 +21,8 @@ export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadNote, setUploadNote] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -25,6 +30,7 @@ export default function CategoriesPage() {
     slug: '',
     description: '',
     icon_name: 'waves',
+    image_url: '',
     display_order: 1,
     is_active: true,
   });
@@ -47,12 +53,14 @@ export default function CategoriesPage() {
 
   const openCreate = () => {
     setEditingCategory(null);
+    setUploadNote(null);
     setFormData({
       name: '',
       bangla_name: '',
       slug: '',
       description: '',
       icon_name: 'waves',
+      image_url: '',
       display_order: categories.length + 1,
       is_active: true,
     });
@@ -61,16 +69,33 @@ export default function CategoriesPage() {
 
   const openEdit = (c: Category) => {
     setEditingCategory(c);
+    setUploadNote(null);
     setFormData({
       name: c.name,
       bangla_name: c.bangla_name || '',
       slug: c.slug,
       description: c.description || '',
       icon_name: c.icon_name || 'waves',
+      image_url: c.image_url || '',
       display_order: c.display_order,
       is_active: c.is_active,
     });
     setModalOpen(true);
+  };
+
+  const handleCategoryImageUpload = async (files: FileList | null) => {
+    if (!files || !files[0]) return;
+    setUploadingImage(true);
+    setUploadNote(null);
+    try {
+      const res = await uploadCompressedImage(files[0]);
+      setFormData((prev) => ({ ...prev, image_url: res.url }));
+      setUploadNote(`${formatFileSize(res.original_size_bytes)} → ${formatFileSize(res.compressed_size_bytes)} (${res.saved_percent}% smaller)`);
+    } catch (err: any) {
+      alert(err.message || 'Image upload failed');
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -241,6 +266,36 @@ export default function CategoriesPage() {
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">Category Photo (Auto-Compressed WebP)</label>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0f4c81] font-bold cursor-pointer shrink-0">
+                    {uploadingImage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>{uploadingImage ? 'Compressing...' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingImage}
+                      onChange={(e) => {
+                        handleCategoryImageUpload(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.image_url}
+                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                    placeholder="https://... or upload"
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-900 font-mono text-[11px]"
+                  />
+                </div>
+                {uploadNote && (
+                  <p className="text-[11px] font-bold text-emerald-700">✓ Compressed: {uploadNote}</p>
+                )}
               </div>
 
               <div className="pt-2">

@@ -9,6 +9,7 @@ import {
   SystemSetting
 } from '@/types';
 import { useAuthStore } from '@/store/authStore';
+import { compressImageForUpload } from '@/lib/imageCompression';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8001/api/v1';
 
@@ -566,4 +567,62 @@ export async function updateAdminSettings(settings: Array<{ key: string; value: 
     method: 'POST',
     body: JSON.stringify({ settings }),
   });
+}
+
+// 9. Compressed Image Upload API
+export interface UploadedImageResult {
+  url: string;
+  path: string;
+  width: number;
+  height: number;
+  format: string;
+  original_size_bytes: number;
+  compressed_size_bytes: number;
+  saved_percent: number;
+}
+
+export async function uploadCompressedImage(rawFile: File): Promise<UploadedImageResult> {
+  const rawBytes = rawFile.size;
+  const compressedFile = await compressImageForUpload(rawFile);
+
+  const formData = new FormData();
+  formData.append('file', compressedFile);
+
+  const token = useAuthStore.getState().token;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/upload/image/`, {
+      method: 'POST',
+      headers,
+      body: formData,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    const payload = await res.json();
+    if (!res.ok || !payload.success) {
+      throw new Error(payload.message || `Upload failed (${res.status})`);
+    }
+
+    const data = payload.data as UploadedImageResult;
+    const finalBytes = data.compressed_size_bytes;
+    const totalSavedPct =
+      rawBytes > 0 ? Math.round(Math.max(0, (1 - finalBytes / rawBytes) * 1000)) / 10 : data.saved_percent;
+
+    return {
+      ...data,
+      original_size_bytes: rawBytes,
+      saved_percent: totalSavedPct,
+    };
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw err;
+  }
 }

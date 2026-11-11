@@ -3,4 +3,5 @@ node_modules
 .git
 .DS_Store
 .env.local
+DEPLOYMENT.md
 
