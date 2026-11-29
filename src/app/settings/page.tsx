@@ -12,7 +12,7 @@ export default function SettingsPage() {
   const [success, setSuccess] = useState(false);
 
   const [form, setForm] = useState({
-    WHATSAPP_BUSINESS_NUMBER: '+31 6 87620061',
+    WHATSAPP_BUSINESS_NUMBER: '+880 1826-340220',
     STORE_NAME: 'Fish Dock',
     STORE_TAGLINE: 'Fresh River & Sea Fish Direct from Trusted Fishermen to Your Home',
     STORE_PHONE: '+8801712345678',
@@ -110,7 +110,7 @@ export default function SettingsPage() {
                 required
                 value={form.WHATSAPP_BUSINESS_NUMBER}
                 onChange={(e) => handleChange('WHATSAPP_BUSINESS_NUMBER', e.target.value)}
-                placeholder="+31 6 87620061"
+                placeholder="+880 1826-340220"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-900 font-mono font-bold"
               />
               <span className="text-[10px] text-slate-400 mt-1 block">

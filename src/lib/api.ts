@@ -556,7 +556,7 @@ export async function getAdminSettings(): Promise<SystemSetting[]> {
     return res.data;
   } catch (err) {
     return [
-      { id: 's-1', key: 'WHATSAPP_BUSINESS_NUMBER', value: '+31 6 87620061', is_public: true },
+      { id: 's-1', key: 'WHATSAPP_BUSINESS_NUMBER', value: '+880 1826-340220', is_public: true },
       { id: 's-2', key: 'STORE_NAME', value: 'Fish Dock', is_public: true },
     ];
   }
