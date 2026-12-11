@@ -24,3 +24,15 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/*
+ * iOS Safari auto-zooms the whole page when a focused field's text is smaller than 16px,
+ * and the page stays zoomed afterwards. Keep form fields at 16px on phones/tablets.
+ */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
